@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Anular Venta #{{ venta.id }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('ventas.detalle', vid=venta.id) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0">Anular Venta #{{ venta.id }}</h4>
+</div>
+<div class="card shadow-sm" style="max-width:500px;">
+  <div class="card-body">
+    <p class="text-danger"><strong>Atención:</strong> Esta acción restaurará el stock y no puede deshacerse.</p>
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Motivo de anulación <span class="text-danger">*</span></label>
+        <textarea name="motivo" class="form-control" rows="3" required
+                  placeholder="Describe el motivo de la anulación…"></textarea>
+      </div>
+      <button class="btn btn-danger" onclick="return confirm('¿Confirmar anulación?')">
+        <i class="bi bi-x-circle"></i> Confirmar Anulación
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

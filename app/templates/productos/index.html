@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Productos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0"><i class="bi bi-box-seam text-primary"></i> Productos</h4>
+  {% if current_user.es_admin %}
+  <a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-plus-circle"></i> Nuevo Producto
+  </a>
+  {% endif %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-body p-2">
+    <input type="text" id="filtro-productos" class="form-control mb-2"
+           placeholder="Filtrar por nombre…" oninput="filtrar(this.value)">
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover table-sm mb-0" id="tabla-productos">
+      <thead class="table-light">
+        <tr>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Unidad</th>
+          <th class="text-end">P. Detal</th>
+          <th class="text-end">P. Mayor</th>
+          <th class="text-end">Stock</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in productos %}
+        <tr class="producto-row">
+          <td><a href="{{ url_for('productos.detalle', pid=p.id) }}" class="fw-semibold text-decoration-none">{{ p.nombre }}</a></td>
+          <td>{{ p.categoria.nombre }}</td>
+          <td>{{ p.unidad_base }}</td>
+          <td class="text-end">${{ "{:,.0f}".format(p.precio_detal|float) }}</td>
+          <td class="text-end">${{ "{:,.0f}".format(p.precio_mayor|float) }}</td>
+          <td class="text-end {% if p.stock_bajo %}text-danger fw-bold{% endif %}">
+            {{ p.stock_base }}
+            {% if p.stock_bajo %}<i class="bi bi-exclamation-triangle-fill text-danger ms-1"></i>{% endif %}
+          </td>
+          <td>
+            <span class="badge {% if p.activo %}bg-success{% else %}bg-secondary{% endif %}">
+              {{ 'Activo' if p.activo else 'Inactivo' }}
+            </span>
+          </td>
+          <td class="text-end">
+            {% if current_user.es_admin %}
+            <a href="{{ url_for('productos.editar', pid=p.id) }}" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="POST" action="{{ url_for('productos.toggle', pid=p.id) }}" class="d-inline">
+              <button class="btn btn-sm btn-outline-warning" title="Activar/Desactivar">
+                <i class="bi bi-power"></i>
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No hay productos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function filtrar(q) {
+  document.querySelectorAll('.producto-row').forEach(tr => {
+    tr.style.display = tr.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

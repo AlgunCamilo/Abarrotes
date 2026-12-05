@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: abarrotes-pos
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py "app:create_app()"
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_ENV
+        value: production
+      - key: DATABASE_URL
+        value: sqlite:////tmp/abarrotes.db
+      - key: BACKUP_DIR
+        value: /tmp/backups

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ cliente.nombre }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('clientes.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0">{{ cliente.nombre }}</h4>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-5">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header fw-semibold bg-light">Datos del Cliente</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Teléfono</dt><dd class="col-7">{{ cliente.telefono or '—' }}</dd>
+          <dt class="col-5">Identificación</dt><dd class="col-7">{{ cliente.identificacion or '—' }}</dd>
+          <dt class="col-5">Notas</dt><dd class="col-7">{{ cliente.notas or '—' }}</dd>
+          <dt class="col-5">Saldo Fiado</dt>
+          <dd class="col-7 fw-bold {% if cliente.saldo_pendiente > 0 %}text-danger{% else %}text-success{% endif %}">
+            ${{ "{:,.0f}".format(cliente.saldo_pendiente|float) }}
+          </dd>
+        </dl>
+        <a href="{{ url_for('clientes.editar', cid=cliente.id) }}" class="btn btn-sm btn-outline-secondary mt-2">
+          <i class="bi bi-pencil"></i> Editar
+        </a>
+      </div>
+    </div>
+
+    {% if cliente.saldo_pendiente > 0 %}
+    <div class="card shadow-sm border-warning">
+      <div class="card-header fw-semibold bg-warning">Registrar Abono</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('clientes.abono', cid=cliente.id) }}">
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" name="monto" class="form-control"
+                   placeholder="Monto del abono" min="1" required>
+            <button class="btn btn-warning fw-bold">Abonar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold bg-light">Historial de Compras</div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Fecha</th>
+              <th>Tipo</th>
+              <th>Pago</th>
+              <th class="text-end">Total</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in cliente.ventas|sort(attribute='fecha_hora', reverse=True) %}
+            <tr onclick="location.href='{{ url_for('ventas.detalle', vid=v.id) }}'" style="cursor:pointer">
+              <td>#{{ v.id }}</td>
+              <td>{{ v.fecha_hora.strftime('%d/%m/%Y') }}</td>
+              <td><span class="badge {% if v.tipo_venta == 'MAYOR' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ v.tipo_venta }}</span></td>
+              <td>{{ v.metodo_pago }}</td>
+              <td class="text-end fw-bold">${{ "{:,.0f}".format(v.total|float) }}</td>
+              <td><span class="badge {% if v.estado == 'ANULADA' %}bg-danger{% else %}bg-success{% endif %}">{{ v.estado }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted text-center py-3">Sin compras.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

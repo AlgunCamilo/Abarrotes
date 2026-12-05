@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Caja Diaria{% endblock %}
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-cash-stack text-primary"></i> Caja Diaria</h4>
+
+{% if not caja %}
+  <!-- Sin caja abierta -->
+  <div class="card shadow-sm" style="max-width:420px;">
+    <div class="card-body text-center py-4">
+      <i class="bi bi-lock fs-1 text-muted"></i>
+      <h5 class="mt-2">No hay caja abierta hoy</h5>
+      {% if current_user.es_admin %}
+      <form method="POST" action="{{ url_for('caja.abrir') }}" class="mt-3">
+        <div class="input-group mb-2" style="max-width:220px; margin:auto;">
+          <span class="input-group-text">$</span>
+          <input type="number" name="base_inicial" class="form-control"
+                 placeholder="Base inicial" min="0" step="1000" value="0">
+        </div>
+        <button class="btn btn-success px-4">
+          <i class="bi bi-lock-open"></i> Abrir Caja
+        </button>
+      </form>
+      {% else %}
+        <p class="text-muted mt-2">Contacta al administrador para abrir la caja.</p>
+      {% endif %}
+    </div>
+  </div>
+
+{% else %}
+  <!-- Caja abierta -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="card bg-success text-white shadow-sm">
+        <div class="card-body">
+          <div class="small text-white-50">Total Ventas Hoy</div>
+          <div class="fs-3 fw-bold">${{ "{:,.0f}".format(caja.total_ventas|float) }}</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card bg-primary text-white shadow-sm">
+        <div class="card-body">
+          <div class="small text-white-50">Arqueo Esperado</div>
+          <div class="fs-3 fw-bold">${{ "{:,.0f}".format(caja.arqueo_esperado|float) }}</div>
+          <div class="small text-white-50">(base + efectivo − egresos)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <div class="small text-muted">Estado</div>
+          <div class="fw-bold fs-5">
+            {% if caja.estado == 'ABIERTA' %}
+              <span class="text-success"><i class="bi bi-lock-open"></i> Abierta</span>
+            {% else %}
+              <span class="text-secondary"><i class="bi bi-lock"></i> Cerrada</span>
+            {% endif %}
+          </div>
+          <div class="small text-muted">Fecha: {{ caja.fecha.strftime('%d/%m/%Y') }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Desglose por método de pago -->
+  <div class="row g-3 mb-3">
+    <div class="col-md-7">
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold bg-light">Desglose por Método de Pago</div>
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <tbody>
+              {% for label, val in [
+                ('Efectivo', caja.total_efectivo),
+                ('Nequi', caja.total_nequi),
+                ('Daviplata', caja.total_daviplata),
+                ('Transferencia', caja.total_transferencia),
+                ('Fiado/Crédito', caja.total_fiado),
+              ] %}
+              <tr>
+                <td>{{ label }}</td>
+                <td class="text-end fw-bold">${{ "{:,.0f}".format(val|float) }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-warning">
+                <td class="fw-bold">Egresos</td>
+                <td class="text-end fw-bold text-danger">
+                  -${{ "{:,.0f}".format(caja.total_egresos|float) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-5">
+      <!-- Registrar egreso -->
+      {% if caja.estado == 'ABIERTA' %}
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold bg-light">Registrar Egreso</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('caja.egreso', cid=caja.id) }}">
+            <div class="mb-2">
+              <input type="text" name="descripcion" class="form-control form-control-sm"
+                     placeholder="Descripción del egreso" required>
+            </div>
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text">$</span>
+              <input type="number" name="monto" class="form-control"
+                     placeholder="Monto" min="0" step="100" required>
+            </div>
+            <button class="btn btn-warning btn-sm w-100">
+              <i class="bi bi-dash-circle"></i> Registrar Egreso
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Egresos del día -->
+      {% if caja.egresos %}
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-semibold bg-light small">Egresos del día</div>
+        <ul class="list-group list-group-flush">
+          {% for e in caja.egresos %}
+          <li class="list-group-item d-flex justify-content-between py-1 small">
+            <span>{{ e.descripcion }}</span>
+            <span class="text-danger fw-bold">-${{ "{:,.0f}".format(e.monto|float) }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <!-- Cierre de caja -->
+      {% if current_user.es_admin %}
+      <div class="card border-dark shadow-sm">
+        <div class="card-header fw-semibold bg-dark text-white">Cerrar Caja</div>
+        <div class="card-body">
+          <form method="POST" action="{{ url_for('caja.cerrar', cid=caja.id) }}"
+                onsubmit="return confirm('¿Confirmar cierre de caja?')">
+            <div class="input-group input-group-sm mb-2">
+              <span class="input-group-text">$</span>
+              <input type="number" name="arqueo_contado" class="form-control"
+                     placeholder="Efectivo contado en caja" min="0" step="1000" required>
+            </div>
+            <div class="mb-2">
+              <textarea name="observaciones" class="form-control form-control-sm" rows="2"
+                        placeholder="Observaciones (opcional)"></textarea>
+            </div>
+            <button class="btn btn-dark btn-sm w-100">
+              <i class="bi bi-lock"></i> Cerrar Caja
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+
+<div class="mt-2">
+  {% if current_user.es_admin %}
+  <a href="{{ url_for('caja.historial') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-clock-history"></i> Historial de Cajas
+  </a>
+  {% endif %}
+</div>
+{% endblock %}

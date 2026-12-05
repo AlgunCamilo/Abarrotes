@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Ajuste de Inventario{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('inventario.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0"><i class="bi bi-sliders text-secondary"></i> Ajuste de Inventario</h4>
+</div>
+
+<div class="alert alert-info py-2">
+  <i class="bi bi-info-circle"></i>
+  Usa este formulario para corregir el stock a un valor exacto después de un conteo físico.
+</div>
+
+<div class="card shadow-sm" style="max-width:520px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Producto <span class="text-danger">*</span></label>
+        <select name="producto_id" class="form-select" id="sel-prod" required>
+          <option value="">— Seleccionar —</option>
+          {% for p in productos %}
+          <option value="{{ p.id }}" data-stock="{{ p.stock_base }}" data-unidad="{{ p.unidad_base }}">
+            {{ p.nombre }} (actual: {{ p.stock_base }} {{ p.unidad_base }})
+          </option>
+          {% endfor %}
+        </select>
+        <div class="form-text" id="stock-actual-info"></div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Nuevo stock (conteo físico) <span class="text-danger">*</span></label>
+        <input type="number" name="nuevo_stock" class="form-control" min="0" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Motivo <span class="text-danger">*</span></label>
+        <input type="text" name="motivo" class="form-control" required
+               placeholder="Ej: Conteo físico 05/12/2026">
+      </div>
+      <button class="btn btn-secondary fw-bold">
+        <i class="bi bi-save"></i> Aplicar Ajuste
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById('sel-prod').addEventListener('change', function() {
+  const opt = this.selectedOptions[0];
+  const info = document.getElementById('stock-actual-info');
+  info.textContent = opt.value
+    ? `Stock actual registrado: ${opt.dataset.stock} ${opt.dataset.unidad}`
+    : '';
+});
+</script>
+{% endblock %}

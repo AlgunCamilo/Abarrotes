@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Registrar Merma{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('inventario.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0"><i class="bi bi-trash3 text-warning"></i> Registrar Merma / Rotura</h4>
+</div>
+
+<div class="alert alert-warning py-2">
+  <i class="bi bi-info-circle"></i>
+  Registra aquí pérdidas por huevos rotos, productos vencidos o dañados en manipulación.
+  El stock se descontará <strong>sin registrar ingreso a caja</strong>.
+</div>
+
+<div class="card shadow-sm" style="max-width:520px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Producto <span class="text-danger">*</span></label>
+        <select name="producto_id" class="form-select" required>
+          <option value="">— Seleccionar —</option>
+          {% for p in productos %}
+          <option value="{{ p.id }}">
+            {{ p.nombre }} (stock: {{ p.stock_base }} {{ p.unidad_base }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Cantidad en unidades base <span class="text-danger">*</span></label>
+        <input type="number" name="cantidad" class="form-control" min="1" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Motivo <span class="text-danger">*</span></label>
+        <input type="text" name="motivo" class="form-control" required
+               placeholder="Ej: Rotura en manipulación, vencimiento…">
+      </div>
+      <button class="btn btn-warning fw-bold">
+        <i class="bi bi-save"></i> Registrar Merma
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

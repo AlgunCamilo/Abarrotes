@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if cliente else 'Nuevo' }} Cliente{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('clientes.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0">{{ 'Editar Cliente' if cliente else 'Nuevo Cliente' }}</h4>
+</div>
+
+<div class="card shadow-sm" style="max-width:500px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+        <input type="text" name="nombre" class="form-control" required
+               value="{{ cliente.nombre if cliente else '' }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Teléfono</label>
+        <input type="text" name="telefono" class="form-control"
+               value="{{ cliente.telefono or '' if cliente else '' }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Identificación</label>
+        <input type="text" name="identificacion" class="form-control"
+               value="{{ cliente.identificacion or '' if cliente else '' }}">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Notas</label>
+        <textarea name="notas" class="form-control" rows="2">{{ cliente.notas or '' if cliente else '' }}</textarea>
+      </div>
+      <button class="btn btn-primary">
+        <i class="bi bi-save"></i> Guardar
+      </button>
+      <a href="{{ url_for('clientes.index') }}" class="btn btn-outline-secondary ms-2">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
