@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Venta #{{ venta.id }}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('ventas.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0">Venta #{{ venta.id }}</h4>
+  {% if venta.estado == 'ANULADA' %}
+    <span class="badge bg-danger fs-6">ANULADA</span>
+  {% else %}
+    <span class="badge bg-success fs-6">COMPLETADA</span>
+  {% endif %}
+</div>
+
+<div class="row g-3">
+  <div class="col-md-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-semibold bg-light">Ítems vendidos</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Producto</th>
+              <th>Presentación</th>
+              <th class="text-center">Cant</th>
+              <th class="text-center">Unidades</th>
+              <th class="text-end">P. Unitario</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in venta.detalles %}
+            <tr>
+              <td>{{ d.producto.nombre }}</td>
+              <td>{{ d.presentacion.nombre_presentacion if d.presentacion else 'Unidad' }}</td>
+              <td class="text-center">{{ d.cantidad_presentacion }}</td>
+              <td class="text-center">{{ d.unidades_descontadas }}</td>
+              <td class="text-end">${{ "{:,.0f}".format(d.precio_unitario|float) }}</td>
+              <td class="text-end fw-bold">${{ "{:,.0f}".format(d.subtotal|float) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="table-primary">
+              <td colspan="5" class="text-end fw-bold">TOTAL</td>
+              <td class="text-end fw-bold fs-5">${{ "{:,.0f}".format(venta.total|float) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5">Fecha</dt>
+          <dd class="col-7">{{ venta.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</dd>
+          <dt class="col-5">Tipo</dt>
+          <dd class="col-7">
+            <span class="badge {% if venta.tipo_venta == 'MAYOR' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+              {{ venta.tipo_venta }}
+            </span>
+          </dd>
+          <dt class="col-5">Pago</dt>
+          <dd class="col-7">{{ venta.metodo_pago }}</dd>
+          <dt class="col-5">Cajero</dt>
+          <dd class="col-7">{{ venta.usuario.nombre }}</dd>
+          {% if venta.cliente %}
+          <dt class="col-5">Cliente</dt>
+          <dd class="col-7">{{ venta.cliente.nombre }}</dd>
+          {% endif %}
+          {% if venta.estado == 'ANULADA' %}
+          <dt class="col-5">Anulada por</dt>
+          <dd class="col-7">{{ venta.anulada_por_id }}</dd>
+          <dt class="col-5">Motivo</dt>
+          <dd class="col-7">{{ venta.motivo_anulacion }}</dd>
+          {% endif %}
+        </dl>
+      </div>
+    </div>
+
+    {% if venta.estado == 'COMPLETADA' and current_user.es_admin %}
+    <div class="card border-danger shadow-sm">
+      <div class="card-header bg-danger text-white fw-semibold">Anular Venta</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('ventas.anular', vid=venta.id) }}"
+              onsubmit="return confirm('¿Seguro que deseas anular esta venta?')">
+          <div class="mb-2">
+            <input type="text" name="motivo" class="form-control"
+                   placeholder="Motivo obligatorio…" required>
+          </div>
+          <button class="btn btn-danger btn-sm w-100">
+            <i class="bi bi-x-circle"></i> Anular Venta
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="mt-3 no-print">
+      <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-printer"></i> Imprimir
+      </button>
+      <a href="{{ url_for('ventas.pos') }}" class="btn btn-primary btn-sm ms-2">
+        <i class="bi bi-plus-circle"></i> Nueva Venta
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

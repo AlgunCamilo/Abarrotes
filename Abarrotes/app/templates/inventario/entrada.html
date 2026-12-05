@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Entrada de Mercancía{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('inventario.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0"><i class="bi bi-box-arrow-in-down text-success"></i> Entrada de Mercancía</h4>
+</div>
+
+<div class="card shadow-sm" style="max-width:580px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Producto <span class="text-danger">*</span></label>
+        <select name="producto_id" class="form-select" id="sel-producto" required>
+          <option value="">— Seleccionar —</option>
+          {% for p in productos %}
+          <option value="{{ p.id }}"
+                  data-unidad="{{ p.unidad_base }}"
+                  data-stock="{{ p.stock_base }}"
+                  data-pres="{{ p.presentaciones|selectattr('activo')|list|tojson|e }}">
+            {{ p.nombre }} (stock: {{ p.stock_base }} {{ p.unidad_base }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Presentación (opcional)</label>
+        <select name="presentacion_id" class="form-select" id="sel-pres">
+          <option value="">— Por unidad base —</option>
+        </select>
+        <div class="form-text" id="info-factor"></div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
+        <input type="number" name="cantidad" class="form-control" min="1" required
+               placeholder="Nro. de presentaciones o unidades" id="inp-cantidad">
+        <div class="form-text" id="info-unidades"></div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Motivo / Proveedor</label>
+        <input type="text" name="motivo" class="form-control"
+               placeholder="Ej: Compra proveedor Avícola La Rosa"
+               value="Entrada de mercancía">
+      </div>
+
+      <button class="btn btn-success">
+        <i class="bi bi-save"></i> Registrar Entrada
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const selProd = document.getElementById('sel-producto');
+const selPres = document.getElementById('sel-pres');
+const inpCant = document.getElementById('inp-cantidad');
+const infoFactor = document.getElementById('info-factor');
+const infoUnidades = document.getElementById('info-unidades');
+
+selProd.addEventListener('change', function() {
+  const opt = this.selectedOptions[0];
+  selPres.innerHTML = '<option value="">— Por unidad base —</option>';
+  infoFactor.textContent = '';
+  if (!opt.value) return;
+  const pres = JSON.parse(opt.dataset.pres || '[]');
+  pres.forEach(p => {
+    selPres.innerHTML += `<option value="${p.id}" data-factor="${p.factor_unidades}">${p.nombre_presentacion} (× ${p.factor_unidades})</option>`;
+  });
+  calcular();
+});
+
+selPres.addEventListener('change', calcular);
+inpCant.addEventListener('input', calcular);
+
+function calcular() {
+  const optProd = selProd.selectedOptions[0];
+  const optPres = selPres.selectedOptions[0];
+  const cant = parseInt(inpCant.value) || 0;
+  if (!optProd.value) return;
+  const unidad = optProd.dataset.unidad;
+  if (optPres.value) {
+    const factor = parseInt(optPres.dataset.factor);
+    infoFactor.textContent = `Factor: ${factor} ${unidad} por presentación`;
+    infoUnidades.textContent = cant > 0 ? `Total: ${cant * factor} ${unidad} se agregarán al inventario` : '';
+  } else {
+    infoFactor.textContent = '';
+    infoUnidades.textContent = cant > 0 ? `Total: ${cant} ${unidad} se agregarán al inventario` : '';
+  }
+}
+</script>
+{% endblock %}

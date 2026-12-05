@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+{% block title %}POS – Nueva Venta{% endblock %}
+
+{% block extra_head %}
+<style>
+  #carrito-items tr:last-child { font-weight: bold; }
+  .producto-card { cursor:pointer; transition:.15s; border:2px solid transparent; }
+  .producto-card:hover { border-color: #0d6efd; }
+  .pres-btn { font-size:.8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-3"><i class="bi bi-cart3 text-primary"></i> Nueva Venta</h4>
+
+<div class="row g-3">
+  <!-- Panel izquierdo: búsqueda y selección -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="input-group mb-3">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="text" id="buscar-producto" class="form-control form-control-lg"
+                 placeholder="Buscar producto…" autocomplete="off">
+        </div>
+        <div id="resultados-busqueda" class="row g-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel derecho: carrito -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-receipt"></i> Carrito</span>
+        <button class="btn btn-sm btn-outline-light" id="btn-vaciar">
+          <i class="bi bi-trash3"></i> Vaciar
+        </button>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Producto / Presentación</th>
+                <th class="text-center">Cant</th>
+                <th class="text-end">Precio</th>
+                <th class="text-end">Subtotal</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="carrito-items">
+              <tr id="carrito-vacio">
+                <td colspan="5" class="text-muted text-center py-4">Agrega productos</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="table-primary">
+                <td colspan="3" class="text-end fw-bold">TOTAL</td>
+                <td class="text-end fw-bold fs-5" id="total-venta">$0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Método de Pago</label>
+            <select class="form-select" id="metodo-pago">
+              {% for m in metodos_pago %}
+                <option value="{{ m }}">{{ m }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Tipo de Venta</label>
+            <select class="form-select" id="tipo-venta">
+              <option value="">Auto (por umbral)</option>
+              <option value="DETAL">Detal</option>
+              <option value="MAYOR">Mayoreo</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Cliente (opcional)</label>
+            <select class="form-select" id="cliente-id">
+              <option value="">— Sin cliente —</option>
+              {% for c in clientes %}
+                <option value="{{ c.id }}">{{ c.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Efectivo recibido</label>
+            <input type="number" id="efectivo-recibido" class="form-control"
+                   placeholder="0" min="0">
+          </div>
+        </div>
+        <div id="devuelta-box" class="alert alert-info py-2 d-none">
+          <strong>Devuelta: <span id="devuelta-valor"></span></strong>
+        </div>
+        <button class="btn btn-success w-100 btn-lg fw-bold" id="btn-confirmar">
+          <i class="bi bi-check-circle"></i> Confirmar Venta
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: seleccionar presentación y cantidad -->
+<div class="modal fade" id="modal-agregar" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-nombre-producto">Agregar producto</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Presentación</label>
+          <select class="form-select" id="modal-presentacion">
+            <option value="">— Unidad base —</option>
+          </select>
+          <div class="text-muted small mt-1" id="modal-precio-info"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Cantidad</label>
+          <input type="number" id="modal-cantidad" class="form-control" value="1" min="1">
+        </div>
+        <div class="text-muted small" id="modal-stock-info"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary w-100" id="modal-btn-agregar">
+          <i class="bi bi-plus-circle"></i> Agregar al carrito
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const carrito = [];
+let productoActual = null;
+const modalAgregar = new bootstrap.Modal(document.getElementById('modal-agregar'));
+
+// --- Búsqueda de productos ---
+let debounceTimer;
+document.getElementById('buscar-producto').addEventListener('input', function() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => buscarProductos(this.value), 250);
+});
+
+async function buscarProductos(q) {
+  if (!q.trim()) {
+    document.getElementById('resultados-busqueda').innerHTML = '';
+    return;
+  }
+  const res = await fetch(`/productos/api/buscar?q=${encodeURIComponent(q)}`);
+  const productos = await res.json();
+  renderResultados(productos);
+}
+
+function renderResultados(productos) {
+  const cont = document.getElementById('resultados-busqueda');
+  if (!productos.length) {
+    cont.innerHTML = '<p class="text-muted col-12 text-center">Sin resultados</p>';
+    return;
+  }
+  cont.innerHTML = productos.map(p => `
+    <div class="col-12">
+      <div class="card producto-card p-2 mb-1" onclick="abrirModal(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold">${p.nombre}</div>
+            <div class="text-muted small">Stock: ${p.stock_base} ${p.unidad_base}</div>
+          </div>
+          <div class="text-end">
+            <div class="text-primary fw-bold small">$${formatCOP(p.precio_detal)} detal</div>
+            <div class="text-success fw-bold small">$${formatCOP(p.precio_mayor)} mayor</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function abrirModal(producto) {
+  productoActual = producto;
+  document.getElementById('modal-nombre-producto').textContent = producto.nombre;
+  document.getElementById('modal-stock-info').textContent =
+    `Stock disponible: ${producto.stock_base} ${producto.unidad_base}`;
+  document.getElementById('modal-cantidad').value = 1;
+
+  const selPres = document.getElementById('modal-presentacion');
+  selPres.innerHTML = `<option value="">— Unidad base ($${formatCOP(producto.precio_detal)} detal)</option>`;
+  producto.presentaciones.forEach(pr => {
+    selPres.innerHTML += `<option value="${pr.id}" data-factor="${pr.factor}" data-precio="${pr.precio}" data-mayor="${pr.es_mayorista}">
+      ${pr.nombre} – $${formatCOP(pr.precio)}${pr.es_mayorista ? ' (mayorista)' : ''}
+    </option>`;
+  });
+  actualizarPrecioInfo();
+  modalAgregar.show();
+}
+
+document.getElementById('modal-presentacion').addEventListener('change', actualizarPrecioInfo);
+document.getElementById('modal-cantidad').addEventListener('input', actualizarPrecioInfo);
+
+function actualizarPrecioInfo() {
+  if (!productoActual) return;
+  const sel = document.getElementById('modal-presentacion');
+  const cant = parseInt(document.getElementById('modal-cantidad').value) || 0;
+  const opt = sel.selectedOptions[0];
+  let precio, unidades, factor = 1;
+  if (opt.value) {
+    precio = parseFloat(opt.dataset.precio);
+    factor = parseInt(opt.dataset.factor);
+    unidades = cant * factor;
+  } else {
+    unidades = cant;
+    // Determinar precio según umbral
+    if (productoActual.cant_min_mayor > 0 && unidades >= productoActual.cant_min_mayor) {
+      precio = productoActual.precio_mayor;
+    } else {
+      precio = productoActual.precio_detal;
+    }
+  }
+  const subtotal = precio * cant;
+  document.getElementById('modal-precio-info').textContent =
+    `${cant} × $${formatCOP(precio)} = $${formatCOP(subtotal)} | Unidades: ${unidades}`;
+}
+
+document.getElementById('modal-btn-agregar').addEventListener('click', () => {
+  const sel = document.getElementById('modal-presentacion');
+  const cant = parseInt(document.getElementById('modal-cantidad').value) || 1;
+  const opt = sel.selectedOptions[0];
+  let presentacion_id = opt.value ? parseInt(opt.value) : null;
+  let precio, factor = 1, pres_nombre = 'Unidad base';
+
+  if (opt.value) {
+    precio = parseFloat(opt.dataset.precio);
+    factor = parseInt(opt.dataset.factor);
+    pres_nombre = opt.text.split('–')[0].trim();
+  } else {
+    factor = 1;
+    const unidades = cant;
+    precio = (productoActual.cant_min_mayor > 0 && unidades >= productoActual.cant_min_mayor)
+      ? productoActual.precio_mayor : productoActual.precio_detal;
+  }
+
+  const unidades = cant * factor;
+  agregarAlCarrito({
+    producto_id: productoActual.id,
+    nombre: productoActual.nombre,
+    pres_nombre,
+    presentacion_id,
+    cantidad_presentacion: cant,
+    unidades_descontadas: unidades,
+    precio_unitario: precio,
+    subtotal: precio * cant,
+    stock_disponible: productoActual.stock_base,
+  });
+  modalAgregar.hide();
+  document.getElementById('buscar-producto').value = '';
+  document.getElementById('resultados-busqueda').innerHTML = '';
+});
+
+// --- Carrito ---
+function agregarAlCarrito(item) {
+  // Si ya existe el mismo prod + misma presentación, sumar cantidad
+  const idx = carrito.findIndex(c =>
+    c.producto_id === item.producto_id &&
+    c.presentacion_id === item.presentacion_id
+  );
+  if (idx >= 0) {
+    carrito[idx].cantidad_presentacion += item.cantidad_presentacion;
+    carrito[idx].unidades_descontadas += item.unidades_descontadas;
+    carrito[idx].subtotal += item.subtotal;
+  } else {
+    carrito.push({...item});
+  }
+  renderCarrito();
+}
+
+function quitarDelCarrito(idx) {
+  carrito.splice(idx, 1);
+  renderCarrito();
+}
+
+function renderCarrito() {
+  const tbody = document.getElementById('carrito-items');
+  if (!carrito.length) {
+    tbody.innerHTML = '<tr id="carrito-vacio"><td colspan="5" class="text-muted text-center py-4">Agrega productos</td></tr>';
+    document.getElementById('total-venta').textContent = '$0';
+    return;
+  }
+  let total = 0;
+  tbody.innerHTML = carrito.map((item, i) => {
+    total += item.subtotal;
+    return `<tr>
+      <td>
+        <div class="fw-semibold">${item.nombre}</div>
+        <div class="text-muted small">${item.pres_nombre}</div>
+      </td>
+      <td class="text-center">${item.cantidad_presentacion}</td>
+      <td class="text-end">$${formatCOP(item.precio_unitario)}</td>
+      <td class="text-end fw-bold">$${formatCOP(item.subtotal)}</td>
+      <td class="text-end">
+        <button class="btn btn-sm btn-outline-danger" onclick="quitarDelCarrito(${i})">
+          <i class="bi bi-x"></i>
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+  document.getElementById('total-venta').textContent = '$' + formatCOP(total);
+  calcularDevuelta();
+}
+
+document.getElementById('btn-vaciar').addEventListener('click', () => {
+  carrito.length = 0;
+  renderCarrito();
+});
+
+// --- Devuelta ---
+document.getElementById('efectivo-recibido').addEventListener('input', calcularDevuelta);
+
+function calcularDevuelta() {
+  const total = carrito.reduce((s, i) => s + i.subtotal, 0);
+  const recibido = parseFloat(document.getElementById('efectivo-recibido').value) || 0;
+  const metodo = document.getElementById('metodo-pago').value;
+  const box = document.getElementById('devuelta-box');
+  if (metodo === 'EFECTIVO' && recibido > 0 && recibido >= total) {
+    document.getElementById('devuelta-valor').textContent = '$' + formatCOP(recibido - total);
+    box.classList.remove('d-none');
+  } else {
+    box.classList.add('d-none');
+  }
+}
+document.getElementById('metodo-pago').addEventListener('change', calcularDevuelta);
+
+// --- Confirmar venta ---
+document.getElementById('btn-confirmar').addEventListener('click', async () => {
+  if (!carrito.length) { alert('El carrito está vacío.'); return; }
+
+  const payload = {
+    items: carrito.map(i => ({
+      producto_id: i.producto_id,
+      presentacion_id: i.presentacion_id,
+      cantidad_presentacion: i.cantidad_presentacion,
+    })),
+    metodo_pago: document.getElementById('metodo-pago').value,
+    cliente_id: document.getElementById('cliente-id').value || null,
+    forzar_tipo: document.getElementById('tipo-venta').value || null,
+  };
+
+  const btn = document.getElementById('btn-confirmar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando…';
+
+  try {
+    const res = await fetch('/ventas/confirmar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      window.location.href = `/ventas/${data.venta_id}`;
+    } else {
+      alert('Error: ' + data.error);
+    }
+  } catch (e) {
+    alert('Error de red al confirmar la venta.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-check-circle"></i> Confirmar Venta';
+  }
+});
+
+function formatCOP(n) {
+  return new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(n);
+}
+</script>
+{% endblock %}

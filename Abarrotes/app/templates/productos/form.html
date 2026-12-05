@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Editar' if producto else 'Nuevo' }} Producto{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3 gap-2">
+  <a href="{{ url_for('productos.index') }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left"></i>
+  </a>
+  <h4 class="fw-bold mb-0">{{ 'Editar Producto' if producto else 'Nuevo Producto' }}</h4>
+</div>
+<div class="card shadow-sm" style="max-width:600px;">
+  <div class="card-body">
+    <form method="POST">
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+          <input type="text" name="nombre" class="form-control" required
+                 value="{{ producto.nombre if producto else '' }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Categoría <span class="text-danger">*</span></label>
+          <select name="id_categoria" class="form-select" required>
+            {% for c in categorias %}
+              <option value="{{ c.id }}"
+                {% if producto and producto.id_categoria == c.id %}selected{% endif %}>
+                {{ c.nombre }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Unidad base</label>
+          <input type="text" name="unidad_base" class="form-control"
+                 placeholder="unidad, litro, kg…"
+                 value="{{ producto.unidad_base if producto else 'unidad' }}">
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Precio Detal</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" name="precio_detal" class="form-control" step="1" min="0" required
+                   value="{{ producto.precio_detal|int if producto else '' }}">
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Precio Mayor</label>
+          <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input type="number" name="precio_mayor" class="form-control" step="1" min="0" required
+                   value="{{ producto.precio_mayor|int if producto else '' }}">
+          </div>
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Cant. mín. para mayoreo</label>
+          <input type="number" name="cant_min_mayor" class="form-control" min="0"
+                 value="{{ producto.cant_min_mayor if producto else 0 }}">
+          <div class="form-text">0 = sin umbral automático</div>
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-semibold">Stock mínimo (alerta)</label>
+          <input type="number" name="stock_minimo" class="form-control" min="0"
+                 value="{{ producto.stock_minimo if producto else 10 }}">
+        </div>
+        {% if not producto %}
+        <div class="col-6">
+          <label class="form-label fw-semibold">Stock inicial</label>
+          <input type="number" name="stock_base" class="form-control" min="0" value="0">
+        </div>
+        {% endif %}
+        <div class="col-12">
+          <button class="btn btn-primary">
+            <i class="bi bi-save"></i> Guardar
+          </button>
+          <a href="{{ url_for('productos.index') }}" class="btn btn-outline-secondary ms-2">Cancelar</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
