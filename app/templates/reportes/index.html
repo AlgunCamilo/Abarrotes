@@ -1,71 +1,73 @@
 {% extends "base.html" %}
 {% block title %}Reportes{% endblock %}
 {% block content %}
-<h4 class="fw-bold mb-3"><i class="bi bi-bar-chart-line text-primary"></i> Reportes</h4>
+<h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line text-primary"></i> Reportes</h5>
 
-<!-- Filtro de fechas -->
-<div class="card shadow-sm mb-4">
+<!-- Filtro fechas -->
+<div class="card shadow-sm mb-3">
   <div class="card-body py-2">
-    <form method="GET" class="row g-2 align-items-end">
-      <div class="col-auto">
-        <label class="form-label small mb-1">Desde</label>
-        <input type="date" name="fecha_inicio" class="form-control form-control-sm"
-               value="{{ fi.isoformat() }}">
-      </div>
-      <div class="col-auto">
-        <label class="form-label small mb-1">Hasta</label>
-        <input type="date" name="fecha_fin" class="form-control form-control-sm"
-               value="{{ ff.isoformat() }}">
-      </div>
-      <div class="col-auto">
-        <button class="btn btn-primary btn-sm">Consultar</button>
-      </div>
-      <div class="col-auto ms-auto">
-        <a href="{{ url_for('reportes.exportar_ventas', fecha_inicio=fi.isoformat(), fecha_fin=ff.isoformat()) }}"
-           class="btn btn-outline-success btn-sm">
-          <i class="bi bi-filetype-csv"></i> CSV Ventas
-        </a>
-        <a href="{{ url_for('reportes.exportar_inventario') }}"
-           class="btn btn-outline-secondary btn-sm ms-1">
-          <i class="bi bi-filetype-csv"></i> CSV Inventario
-        </a>
+    <form method="GET">
+      <div class="row g-2 align-items-end">
+        <div class="col-6 col-sm-auto">
+          <label class="form-label small mb-1">Desde</label>
+          <input type="date" name="fecha_inicio" class="form-control form-control-sm"
+                 value="{{ fi.isoformat() }}">
+        </div>
+        <div class="col-6 col-sm-auto">
+          <label class="form-label small mb-1">Hasta</label>
+          <input type="date" name="fecha_fin" class="form-control form-control-sm"
+                 value="{{ ff.isoformat() }}">
+        </div>
+        <div class="col-auto">
+          <button class="btn btn-primary btn-sm">Consultar</button>
+        </div>
+        <div class="col-12 col-sm-auto ms-sm-auto d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('reportes.exportar_ventas', fecha_inicio=fi.isoformat(), fecha_fin=ff.isoformat()) }}"
+             class="btn btn-outline-success btn-sm">
+            <i class="bi bi-filetype-csv"></i> CSV Ventas
+          </a>
+          <a href="{{ url_for('reportes.exportar_inventario') }}"
+             class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-filetype-csv"></i> CSV Inventario
+          </a>
+        </div>
       </div>
     </form>
   </div>
 </div>
 
 <!-- KPIs -->
-<div class="row g-3 mb-4">
-  <div class="col-md-3">
-    <div class="card text-center shadow-sm border-0 bg-primary text-white">
-      <div class="card-body">
-        <div class="small text-white-50">Total Ventas</div>
-        <div class="fs-4 fw-bold">${{ "{:,.0f}".format(ventas_data.total_general|float) }}</div>
-        <div class="small">{{ ventas_data.cantidad }} transacciones</div>
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card text-center shadow-sm border-0 bg-primary text-white h-100">
+      <div class="card-body py-3">
+        <div class="small opacity-75">Total Ventas</div>
+        <div class="fs-5 fw-bold">${{ "{:,.0f}".format(ventas_data.total_general|float) }}</div>
+        <div class="small opacity-75">{{ ventas_data.cantidad }} transac.</div>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="card text-center shadow-sm border-0 bg-info text-white">
-      <div class="card-body">
-        <div class="small text-white-50">Ventas Detal</div>
-        <div class="fs-4 fw-bold">${{ "{:,.0f}".format(ventas_data.total_detal|float) }}</div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center shadow-sm border-0 bg-info text-white h-100">
+      <div class="card-body py-3">
+        <div class="small opacity-75">Detal</div>
+        <div class="fs-5 fw-bold">${{ "{:,.0f}".format(ventas_data.total_detal|float) }}</div>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="card text-center shadow-sm border-0 bg-warning text-dark">
-      <div class="card-body">
-        <div class="small">Ventas Mayoreo</div>
-        <div class="fs-4 fw-bold">${{ "{:,.0f}".format(ventas_data.total_mayor|float) }}</div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center shadow-sm border-0 bg-warning text-dark h-100">
+      <div class="card-body py-3">
+        <div class="small">Mayoreo</div>
+        <div class="fs-5 fw-bold">${{ "{:,.0f}".format(ventas_data.total_mayor|float) }}</div>
       </div>
     </div>
   </div>
-  <div class="col-md-3">
-    <div class="card text-center shadow-sm border-0 bg-success text-white">
-      <div class="card-body">
-        <div class="small text-white-50">Valor Inventario</div>
-        <div class="fs-4 fw-bold">${{ "{:,.0f}".format(valor_total|float) }}</div>
+  <div class="col-6 col-md-3">
+    <div class="card text-center shadow-sm border-0 bg-success text-white h-100">
+      <div class="card-body py-3">
+        <div class="small opacity-75">Valor Inventario</div>
+        <div class="fs-5 fw-bold">${{ "{:,.0f}".format(valor_total|float) }}</div>
       </div>
     </div>
   </div>
@@ -73,10 +75,10 @@
 
 <div class="row g-3">
   <!-- Productos más vendidos -->
-  <div class="col-md-6">
+  <div class="col-12 col-lg-6">
     <div class="card shadow-sm">
-      <div class="card-header fw-semibold bg-light">
-        <i class="bi bi-trophy text-warning"></i> Productos Más Vendidos
+      <div class="card-header fw-semibold bg-light py-2">
+        <i class="bi bi-trophy text-warning"></i> Más Vendidos
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
@@ -104,10 +106,10 @@
   </div>
 
   <!-- Por método de pago -->
-  <div class="col-md-6">
+  <div class="col-12 col-lg-6">
     <div class="card shadow-sm">
-      <div class="card-header fw-semibold bg-light">
-        <i class="bi bi-credit-card"></i> Ventas por Método de Pago
+      <div class="card-header fw-semibold bg-light py-2">
+        <i class="bi bi-credit-card"></i> Por Método de Pago
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
@@ -130,11 +132,11 @@
   </div>
 
   <!-- Mermas -->
-  <div class="col-md-6">
+  <div class="col-12 col-lg-6">
     <div class="card shadow-sm">
-      <div class="card-header fw-semibold bg-light">
-        <i class="bi bi-trash3 text-warning"></i> Mermas / Roturas
-        <span class="badge bg-warning text-dark ms-2">{{ total_mermas }} unidades</span>
+      <div class="card-header fw-semibold bg-light py-2">
+        <i class="bi bi-trash3 text-warning"></i> Mermas
+        <span class="badge bg-warning text-dark ms-1">{{ total_mermas }} uds.</span>
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
@@ -142,17 +144,17 @@
             <tr>
               <th>Fecha</th>
               <th>Producto</th>
-              <th class="text-end">Unidades</th>
-              <th>Motivo</th>
+              <th class="text-end">Cant.</th>
+              <th class="d-none d-sm-table-cell">Motivo</th>
             </tr>
           </thead>
           <tbody>
-            {% for m in mermas[:15] %}
+            {% for m in mermas[:10] %}
             <tr>
-              <td class="small">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</td>
+              <td class="small text-nowrap">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</td>
               <td>{{ m.producto.nombre }}</td>
               <td class="text-end text-danger">{{ m.cantidad_unidades }}</td>
-              <td class="small text-muted">{{ m.motivo or '—' }}</td>
+              <td class="d-none d-sm-table-cell small text-muted">{{ m.motivo or '—' }}</td>
             </tr>
             {% else %}
             <tr><td colspan="4" class="text-muted text-center py-3">Sin mermas.</td></tr>
@@ -163,11 +165,11 @@
     </div>
   </div>
 
-  <!-- Valor del inventario -->
-  <div class="col-md-6">
+  <!-- Valor inventario -->
+  <div class="col-12 col-lg-6">
     <div class="card shadow-sm">
-      <div class="card-header fw-semibold bg-light">
-        <i class="bi bi-box-seam text-primary"></i> Valor del Inventario Actual
+      <div class="card-header fw-semibold bg-light py-2">
+        <i class="bi bi-box-seam text-primary"></i> Valor del Inventario
       </div>
       <div class="table-responsive">
         <table class="table table-sm mb-0">
@@ -175,7 +177,6 @@
             <tr>
               <th>Producto</th>
               <th class="text-end">Stock</th>
-              <th class="text-end">P. Detal</th>
               <th class="text-end">Valor</th>
             </tr>
           </thead>
@@ -184,14 +185,13 @@
             <tr>
               <td>{{ item.nombre }}</td>
               <td class="text-end">{{ item.stock }}</td>
-              <td class="text-end">${{ "{:,.0f}".format(item.precio_detal|float) }}</td>
               <td class="text-end fw-bold">${{ "{:,.0f}".format(item.valor|float) }}</td>
             </tr>
             {% endfor %}
           </tbody>
           <tfoot>
             <tr class="table-primary">
-              <td colspan="3" class="text-end fw-bold">TOTAL</td>
+              <td colspan="2" class="text-end fw-bold">TOTAL</td>
               <td class="text-end fw-bold">${{ "{:,.0f}".format(valor_total|float) }}</td>
             </tr>
           </tfoot>

@@ -2,33 +2,140 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>{% block title %}Abarrotes POS{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
-    body { background: #f8f9fa; }
-    .sidebar { min-height: 100vh; background: #1a2e4a; }
-    .sidebar .nav-link { color: rgba(255,255,255,.75); border-radius: 6px; margin: 2px 8px; }
-    .sidebar .nav-link:hover, .sidebar .nav-link.active { background: rgba(255,255,255,.12); color: #fff; }
-    .sidebar .nav-link i { width: 20px; }
-    .sidebar-brand { color: #fff; font-weight: 700; font-size: 1.2rem; padding: 1.2rem 1rem; border-bottom: 1px solid rgba(255,255,255,.1); }
-    .badge-alerta { position: relative; top: -2px; }
+    :root {
+      --sidebar-width: 220px;
+      --sidebar-bg: #1a2e4a;
+      --topbar-h: 56px;
+    }
+
+    body { background: #f4f6f9; font-size: 15px; }
+
+    /* ── TOPBAR MÓVIL ── */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: var(--topbar-h);
+      background: var(--sidebar-bg); z-index: 1040;
+      display: flex; align-items: center; padding: 0 1rem; gap: .75rem;
+    }
+    .topbar .brand { color: #fff; font-weight: 700; font-size: 1.1rem; flex: 1; }
+    .topbar .btn-menu { color: #fff; background: none; border: none;
+      font-size: 1.5rem; padding: 0; line-height: 1; }
+
+    /* ── OVERLAY ── */
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.5); z-index: 1049;
+    }
+    .sidebar-overlay.show { display: block; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: fixed; top: 0; left: calc(-1 * var(--sidebar-width));
+      width: var(--sidebar-width); height: 100dvh;
+      background: var(--sidebar-bg);
+      display: flex; flex-column: column; flex-direction: column;
+      z-index: 1050; transition: left .25s ease;
+      overflow-y: auto;
+    }
+    .sidebar.open { left: 0; }
+    .sidebar-brand {
+      color: #fff; font-weight: 700; font-size: 1.15rem;
+      padding: 1rem; border-bottom: 1px solid rgba(255,255,255,.1);
+      display: flex; align-items: center; gap: .5rem;
+      min-height: var(--topbar-h);
+    }
+    .sidebar .nav-link {
+      color: rgba(255,255,255,.75); border-radius: 6px;
+      margin: 2px 8px; padding: .55rem .75rem;
+      display: flex; align-items: center; gap: .5rem;
+    }
+    .sidebar .nav-link:hover,
+    .sidebar .nav-link.active {
+      background: rgba(255,255,255,.13); color: #fff;
+    }
+    .sidebar .nav-link i { font-size: 1.05rem; min-width: 20px; }
+    .sidebar-footer {
+      margin-top: auto; padding: .75rem 1rem;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+
+    /* ── DESKTOP (≥992px): sidebar siempre visible ── */
+    @media (min-width: 992px) {
+      .topbar { display: none; }
+      .sidebar { left: 0 !important; position: fixed; }
+      .page-wrapper { margin-left: var(--sidebar-width); }
+    }
+
+    /* ── MOBILE: contenido debajo del topbar ── */
+    @media (max-width: 991.98px) {
+      .page-wrapper { margin-top: var(--topbar-h); }
+    }
+
+    /* ── CONTENIDO ── */
+    .page-wrapper { min-height: 100dvh; }
+    .main-content { padding: 1.25rem; }
+    @media (min-width: 768px) { .main-content { padding: 1.75rem; } }
+
+    /* ── CARDS ── */
     .card-stat { border: none; border-radius: 12px; }
-    .table-hover tbody tr:hover { background-color: #e8f4fd; cursor: pointer; }
-    @media print { .sidebar, .navbar, .no-print { display: none !important; } }
+    .card { border-radius: 10px; }
+
+    /* ── TABLAS responsive ── */
+    .table-responsive { -webkit-overflow-scrolling: touch; }
+    .table td, .table th { vertical-align: middle; white-space: nowrap; }
+    @media (max-width: 575px) {
+      .table td, .table th { font-size: .8rem; padding: .35rem .5rem; }
+    }
+
+    /* ── BOTONES touch-friendly ── */
+    @media (max-width: 767px) {
+      .btn { min-height: 40px; }
+      .btn-sm { min-height: 34px; }
+      select.form-select, input.form-control { font-size: 16px !important; }
+    }
+
+    /* ── ALERTAS ── */
+    .alert { border-radius: 8px; }
+
+    @media print {
+      .topbar, .sidebar, .sidebar-overlay, .no-print { display: none !important; }
+      .page-wrapper { margin: 0 !important; }
+    }
   </style>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+
 {% if current_user.is_authenticated %}
-<div class="d-flex">
+
+  <!-- Topbar móvil -->
+  <div class="topbar d-lg-none">
+    <button class="btn-menu" id="btn-open-sidebar" aria-label="Menú">
+      <i class="bi bi-list"></i>
+    </button>
+    <span class="brand"><i class="bi bi-shop me-1"></i>Abarrotes POS</span>
+    <span class="text-white-50 small d-none d-sm-inline">
+      <i class="bi bi-person-circle"></i> {{ current_user.nombre }}
+    </span>
+  </div>
+
+  <!-- Overlay -->
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
   <!-- Sidebar -->
-  <nav class="sidebar d-flex flex-column p-0" style="width:230px; min-width:230px;">
-    <div class="sidebar-brand d-flex align-items-center gap-2">
-      <i class="bi bi-shop"></i> Abarrotes
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <i class="bi bi-shop"></i> Abarrotes POS
+      <button class="btn-menu ms-auto d-lg-none" id="btn-close-sidebar">
+        <i class="bi bi-x-lg" style="font-size:1.2rem"></i>
+      </button>
     </div>
-    <ul class="nav flex-column mt-2 flex-grow-1">
+
+    <ul class="nav flex-column mt-1 flex-grow-1">
       <li class="nav-item">
         <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
            href="{{ url_for('main.dashboard') }}">
@@ -36,7 +143,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'ventas' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if request.endpoint == 'ventas.pos' %}active{% endif %}"
            href="{{ url_for('ventas.pos') }}">
           <i class="bi bi-cart3"></i> Nueva Venta
         </a>
@@ -48,73 +155,93 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'productos' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'productos' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('productos.index') }}">
           <i class="bi bi-box-seam"></i> Productos
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'inventario' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'inventario' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('inventario.index') }}">
           <i class="bi bi-clipboard-data"></i> Inventario
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'clientes' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'clientes' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('clientes.index') }}">
           <i class="bi bi-people"></i> Clientes
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'caja' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'caja' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('caja.index') }}">
           <i class="bi bi-cash-stack"></i> Caja
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {% if 'reportes' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'reportes' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('reportes.index') }}">
           <i class="bi bi-bar-chart-line"></i> Reportes
         </a>
       </li>
       {% if current_user.es_admin %}
       <li class="nav-item">
-        <a class="nav-link {% if 'admin' in request.endpoint %}active{% endif %}"
+        <a class="nav-link {% if 'admin' in (request.endpoint or '') %}active{% endif %}"
            href="{{ url_for('admin.index') }}">
           <i class="bi bi-gear"></i> Administración
         </a>
       </li>
       {% endif %}
     </ul>
-    <div class="p-3 border-top border-secondary">
-      <div class="text-white-50 small mb-1">
+
+    <div class="sidebar-footer">
+      <div class="text-white-50 small mb-2">
         <i class="bi bi-person-circle"></i> {{ current_user.nombre }}
         <span class="badge bg-secondary ms-1">{{ current_user.rol }}</span>
       </div>
       <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-light btn-sm w-100">
-        <i class="bi bi-box-arrow-right"></i> Salir
+        <i class="bi bi-box-arrow-right"></i> Cerrar sesión
       </a>
     </div>
   </nav>
 
   <!-- Contenido principal -->
-  <main class="flex-grow-1 p-4" style="min-height:100vh; overflow-y:auto;">
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% for cat, msg in messages %}
-        <div class="alert alert-{{ cat }} alert-dismissible fade show py-2" role="alert">
-          {{ msg }}
-          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-      {% endfor %}
-    {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
-</div>
+  <div class="page-wrapper">
+    <div class="main-content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show py-2" role="alert">
+            {{ msg }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
 {% else %}
-{% block unauth_content %}{% endblock %}
+  {% block unauth_content %}{% endblock %}
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // Sidebar móvil
+  const sidebar  = document.getElementById('sidebar');
+  const overlay  = document.getElementById('sidebar-overlay');
+  const btnOpen  = document.getElementById('btn-open-sidebar');
+  const btnClose = document.getElementById('btn-close-sidebar');
+
+  function openSidebar()  { sidebar?.classList.add('open');  overlay?.classList.add('show'); }
+  function closeSidebar() { sidebar?.classList.remove('open'); overlay?.classList.remove('show'); }
+
+  btnOpen?.addEventListener('click', openSidebar);
+  btnClose?.addEventListener('click', closeSidebar);
+  overlay?.addEventListener('click', closeSidebar);
+
+  // Cierra al navegar (SPA-like)
+  sidebar?.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', closeSidebar));
+</script>
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

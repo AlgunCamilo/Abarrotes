@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Inventario{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h4 class="fw-bold mb-0"><i class="bi bi-clipboard-data text-primary"></i> Inventario Actual</h4>
-  <div class="d-flex gap-2">
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h5 class="fw-bold mb-0"><i class="bi bi-clipboard-data text-primary"></i> Inventario</h5>
+  <div class="d-flex flex-wrap gap-2">
     {% if current_user.es_admin %}
     <a href="{{ url_for('inventario.entrada') }}" class="btn btn-success btn-sm">
       <i class="bi bi-box-arrow-in-down"></i> Entrada
@@ -22,53 +22,53 @@
 </div>
 
 {% if alertas %}
-<div class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3">
-  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-  <span>
-    <strong>{{ alertas|length }} producto(s) con stock bajo:</strong>
-    {{ alertas|map(attribute='nombre')|join(', ') }}
-  </span>
+<div class="alert alert-danger d-flex align-items-start gap-2 py-2 mb-3">
+  <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+  <span><strong>{{ alertas|length }} producto(s) con stock bajo:</strong>
+    {{ alertas|map(attribute='nombre')|join(', ') }}</span>
 </div>
 {% endif %}
 
 <div class="card shadow-sm">
   <div class="card-body p-2">
-    <input type="text" class="form-control mb-2" placeholder="Filtrar…"
-           oninput="document.querySelectorAll('.inv-row').forEach(r=>{ r.style.display=r.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none' })">
+    <input type="text" class="form-control mb-2" placeholder="Filtrar producto…"
+      oninput="document.querySelectorAll('.inv-row').forEach(r=>{
+        r.style.display=r.textContent.toLowerCase().includes(this.value.toLowerCase())?'':'none'})">
   </div>
   <div class="table-responsive">
     <table class="table table-hover table-sm mb-0">
       <thead class="table-light">
         <tr>
           <th>Producto</th>
-          <th>Categoría</th>
-          <th>Unidad</th>
-          <th class="text-end">Stock Actual</th>
-          <th class="text-end">Stock Mínimo</th>
+          <th class="d-none d-sm-table-cell">Categoría</th>
+          <th class="text-end">Stock</th>
+          <th class="text-end d-none d-md-table-cell">Mínimo</th>
           <th>Estado</th>
         </tr>
       </thead>
       <tbody>
         {% for p in productos %}
         <tr class="inv-row">
-          <td><a href="{{ url_for('productos.detalle', pid=p.id) }}" class="fw-semibold text-decoration-none">{{ p.nombre }}</a></td>
-          <td>{{ p.categoria.nombre }}</td>
-          <td>{{ p.unidad_base }}</td>
-          <td class="text-end fw-bold {% if p.stock_bajo %}text-danger{% endif %}">
-            {{ p.stock_base }}
-            {% if p.stock_bajo %}<i class="bi bi-exclamation-triangle-fill ms-1"></i>{% endif %}
+          <td>
+            <a href="{{ url_for('productos.detalle', pid=p.id) }}"
+               class="fw-semibold text-decoration-none">{{ p.nombre }}</a>
+            <div class="text-muted small d-sm-none">{{ p.categoria.nombre }}</div>
           </td>
-          <td class="text-end text-muted">{{ p.stock_minimo }}</td>
+          <td class="d-none d-sm-table-cell text-muted small">{{ p.categoria.nombre }}</td>
+          <td class="text-end fw-bold {% if p.stock_bajo %}text-danger{% endif %}">
+            {{ p.stock_base }} <span class="text-muted fw-normal small">{{ p.unidad_base }}</span>
+          </td>
+          <td class="text-end text-muted d-none d-md-table-cell">{{ p.stock_minimo }}</td>
           <td>
             {% if p.stock_bajo %}
-              <span class="badge bg-danger">Stock Bajo</span>
+              <span class="badge bg-danger">Bajo</span>
             {% else %}
               <span class="badge bg-success">OK</span>
             {% endif %}
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Sin productos activos.</td></tr>
+        <tr><td colspan="5" class="text-center text-muted py-4">Sin productos activos.</td></tr>
         {% endfor %}
       </tbody>
     </table>
